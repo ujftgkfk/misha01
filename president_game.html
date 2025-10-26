@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Симулятор Президента</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #1e3c72;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #1e3c72;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #1e3c72;
+        }
+
+        .event-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .event-title {
+            font-size: 1.5em;
+            color: #1e3c72;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .event-description {
+            font-size: 1.1em;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            color: #444;
+        }
+
+        .choices {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .choice-btn {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+        }
+
+        .choice-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(30, 60, 114, 0.4);
+        }
+
+        .choice-btn:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #2196f3;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .next-btn {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.3s;
+        }
+
+        .next-btn:hover {
+            background: #45a049;
+        }
+
+        .game-over {
+            text-align: center;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .game-over h2 {
+            color: #1e3c72;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .restart-btn {
+            background: #1e3c72;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .restart-btn:hover {
+            background: #2a5298;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4caf50 0%, #8bc34a 100%);
+            transition: width 0.3s ease;
+        }
+
+        .approval-low {
+            background: linear-gradient(90deg, #f44336 0%, #e91e63 100%) !important;
+        }
+
+        .intro {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .intro h2 {
+            color: #1e3c72;
+            margin-bottom: 20px;
+        }
+
+        .intro p {
+            font-size: 1.1em;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .start-btn {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 8px;
+            font-size: 1.2em;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .start-btn:hover {
+            background: #45a049;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏛️ Симулятор Президента</h1>
+            <div class="stats" id="stats">
+                <div class="stat">
+                    <div class="stat-label">Рейтинг одобрения</div>
+                    <div class="stat-value" id="approval">75%</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="approval-bar" style="width: 75%"></div>
+                    </div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Бюджет</div>
+                    <div class="stat-value" id="budget">$500 млрд</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Год правления</div>
+                    <div class="stat-value" id="year">1-й</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Событие</div>
+                    <div class="stat-value" id="event-number">0/20</div>
+                </div>
+            </div>
+        </header>
+
+        <div id="game-content">
+            <div class="intro">
+                <h2>Добро пожаловать, господин Президент!</h2>
+                <p>Вы только что вступили в должность президента крупной страны. Вам предстоит принимать сложные решения, которые повлияют на судьбу миллионов людей.</p>
+                <p>Ваши решения будут влиять на:</p>
+                <ul style="text-align: left; display: inline-block; margin: 20px 0;">
+                    <li>✓ Рейтинг одобрения населения</li>
+                    <li>✓ Государственный бюджет</li>
+                    <li>✓ Международные отношения</li>
+                    <li>✓ Экономическую стабильность</li>
+                </ul>
+                <p><strong>Цель:</strong> Продержаться 4 года (20 событий) с рейтингом выше 30% и не допустить банкротства страны.</p>
+                <button class="start-btn" onclick="startGame()">Начать игру</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let gameState = {
+            approval: 75,
+            budget: 500,
+            year: 1,
+            eventCount: 0,
+            maxEvents: 20,
+            decisions: []
+        };
+
+        const events = [
+            {
+                title: "Экономический кризис",
+                description: "Мировой экономический кризис затронул вашу страну. ВВП упал на 3%, безработица растет. Министр финансов предлагает несколько вариантов действий.",
+                choices: [
+                    {
+                        text: "Урезать социальные расходы и поддержать бизнес налоговыми льготами",
+                        approval: -10,
+                        budget: 30,
+                        result: "Бизнес получил облегчение, но народ недоволен сокращением пособий. Протесты в крупных городах."
+                    },
+                    {
+                        text: "Увеличить государственные инвестиции в инфраструктуру",
+                        approval: 5,
+                        budget: -80,
+                        result: "Создано 50,000 новых рабочих мест. Народ доволен, но бюджетный дефицит увеличился."
+                    },
+                    {
+                        text: "Обратиться за помощью к МВФ",
+                        approval: -15,
+                        budget: 100,
+                        result: "Получен кредит МВФ, но условия жесткие. Оппозиция обвиняет вас в распродаже страны."
+                    }
+                ]
+            },
+            {
+                title: "Коррупционный скандал",
+                description: "Журналисты раскрыли коррупционную схему в вашем правительстве. Министр обороны обвиняется в откатах при закупке военной техники на $50 млн. СМИ требуют ответа.",
+                choices: [
+                    {
+                        text: "Немедленно уволить министра и начать расследование",
+                        approval: 15,
+                        budget: -20,
+                        result: "Решительные действия одобрены народом. Раскрыто несколько других схем, но потеряли опытного министра."
+                    },
+                    {
+                        text: "Провести внутреннюю проверку, не раздувая скандал",
+                        approval: -20,
+                        budget: 0,
+                        result: "Оппозиция и СМИ обвиняют вас в покрывательстве. Рейтинг падает, начались протесты."
+                    },
+                    {
+                        text: "Заявить о заговоре оппозиции и защитить министра",
+                        approval: -25,
+                        budget: 10,
+                        result: "Международные организации критикуют вас. Народ не верит в заговор. Имидж сильно пострадал."
+                    }
+                ]
+            },
+            {
+                title: "Пандемия",
+                description: "В стране вспышка опасного вируса. Уже 1000 заболевших. ВОЗ рекомендует жесткие меры. Экономика может пострадать от карантина.",
+                choices: [
+                    {
+                        text: "Ввести полный локдаун на 2 месяца",
+                        approval: -5,
+                        budget: -100,
+                        result: "Распространение остановлено, но экономика в рецессии. Малый бизнес страдает, но жизни спасены."
+                    },
+                    {
+                        text: "Мягкие ограничения и тестирование",
+                        approval: 5,
+                        budget: -40,
+                        result: "Экономика работает, но заболевших больше. Система здравоохранения перегружена."
+                    },
+                    {
+                        text: "Никаких ограничений, ставка на коллективный иммунитет",
+                        approval: -30,
+                        budget: 20,
+                        result: "Катастрофа! Больницы переполнены, 10,000 смертей. Международное осуждение. Массовые протесты."
+                    }
+                ]
+            },
+            {
+                title: "Международный конфликт",
+                description: "Соседняя страна нарушила границу и захватила спорную территорию. Военные требуют ответа. ООН призывает к переговорам.",
+                choices: [
+                    {
+                        text: "Начать военную операцию по возврату территории",
+                        approval: 10,
+                        budget: -150,
+                        result: "Территория возвращена, но война обошлась дорого. 500 военных погибли. Экономические санкции."
+                    },
+                    {
+                        text: "Ввести экономические санкции и обратиться в ООН",
+                        approval: -5,
+                        budget: -30,
+                        result: "Длительный дипломатический процесс. Народ недоволен потерей земли, но войны нет."
+                    },
+                    {
+                        text: "Начать переговоры о разделе территории",
+                        approval: -20,
+                        budget: 0,
+                        result: "Компромисс достигнут, но оппозиция называет вас предателем. Национальное унижение."
+                    }
+                ]
+            },
+            {
+                title: "Энергетический кризис",
+                description: "Крупнейшая электростанция вышла из строя. 40% страны без электричества. Зима близко. Нужны срочные меры.",
+                choices: [
+                    {
+                        text: "Закупить электроэнергию у соседних стран по высокой цене",
+                        approval: 10,
+                        budget: -70,
+                        result: "Проблема решена быстро. Население благодарно, но зависимость от импорта опасна."
+                    },
+                    {
+                        text: "Запустить старые угольные станции, несмотря на экологию",
+                        approval: -10,
+                        budget: -20,
+                        result: "Свет вернулся, но экологи протестуют. Международные штрафы за выбросы CO2."
+                    },
+                    {
+                        text: "Ввести график отключений и быстро строить новую станцию",
+                        approval: -15,
+                        budget: -120,
+                        result: "Народ терпит, новая станция будет через год. Предприятия останавливаются."
+                    }
+                ]
+            },
+            {
+                title: "Протесты и беспорядки",
+                description: "Массовые протесты против повышения пенсионного возраста. 100,000 человек на улицах. Есть столкновения с полицией.",
+                choices: [
+                    {
+                        text: "Разогнать протесты силой, арестовать лидеров",
+                        approval: -30,
+                        budget: 0,
+                        result: "Жесткий разгон. Пострадало 200 человек. Международное осуждение. Имидж авторитарного лидера."
+                    },
+                    {
+                        text: "Встретиться с лидерами протеста и обсудить требования",
+                        approval: 10,
+                        budget: 0,
+                        result: "Диалог начат. Часть требований учтена. Протесты прекратились, но реформа замедлилась."
+                    },
+                    {
+                        text: "Отменить реформу пенсионного возраста",
+                        approval: 25,
+                        budget: -90,
+                        result: "Народ ликует! Но пенсионная система в кризисе. Бюджетный дефицит растет."
+                    }
+                ]
+            },
+            {
+                title: "Природная катастрофа",
+                description: "Мощное землетрясение разрушило крупный город. 5,000 погибших, 50,000 без крова. Нужна срочная помощь.",
+                choices: [
+                    {
+                        text: "Объявить чрезвычайное положение, мобилизовать всю страну",
+                        approval: 20,
+                        budget: -100,
+                        result: "Эффективная помощь. Временное жилье для всех. Вы - герой в глазах народа. Но бюджет пуст."
+                    },
+                    {
+                        text: "Просить международную гуманитарную помощь",
+                        approval: 5,
+                        budget: -30,
+                        result: "Помощь получена, но с задержкой. Народ недоволен медленной реакцией властей."
+                    },
+                    {
+                        text: "Использовать только местные ресурсы региона",
+                        approval: -25,
+                        budget: -20,
+                        result: "Катастрофическая ситуация. Помощи недостаточно. Тысячи страдают. Ваша популярность рухнула."
+                    }
+                ]
+            },
+            {
+                title: "Технологический прорыв",
+                description: "Ученые предлагают инвестировать в разработку искусственного интеллекта и квантовых компьютеров. Нужно $200 млрд на 10 лет.",
+                choices: [
+                    {
+                        text: "Одобрить полное финансирование программы",
+                        approval: 0,
+                        budget: -150,
+                        result: "Смелая ставка на будущее. Через 3 года - первые прорывы. Страна становится тех-лидером."
+                    },
+                    {
+                        text: "Частичное финансирование, привлечь частный сектор",
+                        approval: 5,
+                        budget: -50,
+                        result: "Умеренный прогресс. Частные компании участвуют, но контролируют технологии."
+                    },
+                    {
+                        text: "Отказать, сосредоточиться на текущих проблемах",
+                        approval: -10,
+                        budget: 20,
+                        result: "Упущенная возможность. Другие страны ушли вперед в технологиях."
+                    }
+                ]
+            },
+            {
+                title: "Образовательная реформа",
+                description: "Система образования устарела. Учителя бастуют, требуя повышения зарплат на 50%. Нужна модернизация школ.",
+                choices: [
+                    {
+                        text: "Провести полную реформу, повысить зарплаты, обновить школы",
+                        approval: 20,
+                        budget: -130,
+                        result: "Качество образования растет. Учителя довольны. Новое поколение получит лучшее образование."
+                    },
+                    {
+                        text: "Повысить зарплаты, но без модернизации",
+                        approval: 5,
+                        budget: -60,
+                        result: "Забастовка прекратилась, но школы остались старыми. Половинчатое решение."
+                    },
+                    {
+                        text: "Отказать, предложить онлайн-курсы как альтернативу",
+                        approval: -20,
+                        budget: -10,
+                        result: "Массовые протесты учителей. Качество образования падает. Родители возмущены."
+                    }
+                ]
+            },
+            {
+                title: "Экологическая угроза",
+                description: "Промышленные выбросы загрязнили крупную реку. Питьевая вода для 2 млн человек под угрозой. Экологи требуют закрыть заводы.",
+                choices: [
+                    {
+                        text: "Закрыть все загрязняющие предприятия",
+                        approval: 10,
+                        budget: -80,
+                        result: "Экология улучшилась, но 30,000 потеряли работу. Экономика региона пострадала."
+                    },
+                    {
+                        text: "Обязать установить очистные сооружения",
+                        approval: 15,
+                        budget: -40,
+                        result: "Компромисс достигнут. Чистота воды восстанавливается постепенно. Заводы работают."
+                    },
+                    {
+                        text: "Игнорировать проблему, экономика важнее",
+                        approval: -35,
+                        budget: 10,
+                        result: "Экологическая катастрофа! Массовые заболевания. Международные санкции. Репутация уничтожена."
+                    }
+                ]
+            },
+            {
+                title: "Кибератака",
+                description: "Хакеры атаковали государственные системы. Украдены данные 50 млн граждан. Банковская система парализована. Следы ведут к иностранному государству.",
+                choices: [
+                    {
+                        text: "Публично обвинить другую страну и потребовать компенсации",
+                        approval: 5,
+                        budget: -20,
+                        result: "Дипломатический кризис. Отношения испорчены, но народ видит вашу твердость."
+                    },
+                    {
+                        text: "Тихо усилить кибербезопасность, не обостряя ситуацию",
+                        approval: -10,
+                        budget: -60,
+                        result: "Системы защищены, но народ считает вас слабым. Оппозиция критикует."
+                    },
+                    {
+                        text: "Провести ответную кибератаку",
+                        approval: -5,
+                        budget: -30,
+                        result: "Эскалация конфликта. Международное сообщество осуждает. Начинается кибервойна."
+                    }
+                ]
+            },
+            {
+                title: "Медицинский кризис",
+                description: "Система здравоохранения на грани коллапса. Врачи уезжают за границу. Нехватка оборудования и лекарств. Смертность растет.",
+                choices: [
+                    {
+                        text: "Увеличить зарплаты врачам втрое, закупить оборудование",
+                        approval: 25,
+                        budget: -140,
+                        result: "Здравоохранение спасено! Врачи возвращаются. Народ благодарен, но бюджет истощен."
+                    },
+                    {
+                        text: "Развивать государственно-частное партнерство в медицине",
+                        approval: -5,
+                        budget: -40,
+                        result: "Появились частные клиники, но доступ только у богатых. Бедные недовольны."
+                    },
+                    {
+                        text: "Минимальные вложения, ставка на страховую медицину",
+                        approval: -30,
+                        budget: -20,
+                        result: "Катастрофа! Средняя продолжительность жизни упала. Массовое недовольство."
+                    }
+                ]
+            },
+            {
+                title: "Беженский кризис",
+                description: "Война в соседней стране. 500,000 беженцев на границе просят убежища. ООН призывает принять их. Население разделено.",
+                choices: [
+                    {
+                        text: "Открыть границы, создать лагеря для беженцев",
+                        approval: -10,
+                        budget: -70,
+                        result: "Гуманитарная помощь оказана. Международное одобрение, но местное население недовольно."
+                    },
+                    {
+                        text: "Принять ограниченное количество (50,000), остальных - нет",
+                        approval: 0,
+                        budget: -30,
+                        result: "Компромисс. Часть принята, остальные в других странах. Умеренная критика."
+                    },
+                    {
+                        text: "Закрыть границу, отказать всем",
+                        approval: -25,
+                        budget: 0,
+                        result: "Гуманитарная катастрофа на границе. Международные санкции. Имидж страны разрушен."
+                    }
+                ]
+            },
+            {
+                title: "Олигархи и монополии",
+                description: "Три олигарха контролируют 60% экономики. Монополии душат конкуренцию. Малый бизнес требует вмешательства. Олигархи угрожают вывести капитал.",
+                choices: [
+                    {
+                        text: "Разбить монополии, национализировать часть активов",
+                        approval: 20,
+                        budget: -50,
+                        result: "Смелый шаг! Конкуренция растет. Но олигархи начали информационную войну против вас."
+                    },
+                    {
+                        text: "Ввести антимонопольное регулирование постепенно",
+                        approval: 5,
+                        budget: -20,
+                        result: "Медленный прогресс. Олигархи адаптируются, находят лазейки в законах."
+                    },
+                    {
+                        text: "Сохранить статус-кво, договориться с олигархами",
+                        approval: -20,
+                        budget: 50,
+                        result: "Олигархи довольны, поддерживают вас. Но народ видит вас как марионетку богачей."
+                    }
+                ]
+            },
+            {
+                title: "Религиозный конфликт",
+                description: "Обострилась напряженность между религиозными группами. Стычки на улицах. Экстремисты с обеих сторон провоцируют насилие.",
+                choices: [
+                    {
+                        text: "Запретить экстремистские организации, усилить полицию",
+                        approval: 10,
+                        budget: -40,
+                        result: "Порядок восстановлен силой. Экстремисты арестованы, но напряженность осталась."
+                    },
+                    {
+                        text: "Организовать диалог между религиозными лидерами",
+                        approval: 15,
+                        budget: -10,
+                        result: "Мирное решение найдено. Лидеры призвали к терпимости. Конфликт угасает."
+                    },
+                    {
+                        text: "Занять сторону большинства",
+                        approval: -30,
+                        budget: 0,
+                        result: "Дискриминация меньшинств! Насилие усиливается. Международное осуждение."
+                    }
+                ]
+            },
+            {
+                title: "Космическая программа",
+                description: "Ученые предлагают запустить национальную космическую программу. Престиж страны вырастет, но стоимость $100 млрд.",
+                choices: [
+                    {
+                        text: "Одобрить программу, запустить спутники и готовить полет на Луну",
+                        approval: 10,
+                        budget: -120,
+                        result: "Амбициозный проект! Через 5 лет - первый спутник. Престиж страны растет."
+                    },
+                    {
+                        text: "Ограничиться спутниками связи и наблюдения",
+                        approval: 5,
+                        budget: -40,
+                        result: "Практичное решение. Спутники улучшили связь и навигацию."
+                    },
+                    {
+                        text: "Отказаться, космос - это расточительство",
+                        approval: -10,
+                        budget: 10,
+                        result: "Упущенная возможность. Другие страны осваивают космос, а вы остались позади."
+                    }
+                ]
+            },
+            {
+                title: "Дезинформация и фейковые новости",
+                description: "Иностранные агенты распространяют дезинформацию в соцсетях, подрывая доверие к власти. Нужны меры против фейков.",
+                choices: [
+                    {
+                        text: "Ввести жесткую цензуру интернета и соцсетей",
+                        approval: -25,
+                        budget: -30,
+                        result: "Дезинформация остановлена, но свобода слова подавлена. Критика от правозащитников."
+                    },
+                    {
+                        text: "Создать агентство по проверке фактов и медиаграмотности",
+                        approval: 10,
+                        budget: -25,
+                        result: "Эффективная борьба с фейками через образование. Доверие к СМИ растет."
+                    },
+                    {
+                        text: "Игнорировать, свобода слова важнее",
+                        approval: -15,
+                        budget: 0,
+                        result: "Дезинформация распространяется. Общество поляризовано. Доверие к власти падает."
+                    }
+                ]
+            },
+            {
+                title: "Аграрный кризис",
+                description: "Засуха уничтожила 40% урожая. Цены на продукты взлетели. Фермеры требуют компенсаций. Угроза голода в бедных регионах.",
+                choices: [
+                    {
+                        text: "Выплатить компенсации фермерам, импортировать продовольствие",
+                        approval: 15,
+                        budget: -90,
+                        result: "Кризис предотвращен. Фермеры получили помощь. Голода нет, но бюджет пострадал."
+                    },
+                    {
+                        text: "Заморозить цены на продукты, ввести карточную систему",
+                        approval: -10,
+                        budget: -30,
+                        result: "Дефицит товаров! Черный рынок процветает. Фермеры разоряются."
+                    },
+                    {
+                        text: "Пустить на самотек, рынок сам урегулируется",
+                        approval: -30,
+                        budget: 0,
+                        result: "Катастрофа! Голод в бедных регионах. Массовые протесты. Социальный взрыв."
+                    }
+                ]
+            },
+            {
+                title: "Судебная реформа",
+                description: "Судебная система коррумпирована. 70% граждан не доверяют судам. Нужна реформа, но судьи сопротивляются изменениям.",
+                choices: [
+                    {
+                        text: "Провести радикальную реформу, уволить коррумпированных судей",
+                        approval: 25,
+                        budget: -60,
+                        result: "Справедливость восстановлена! Доверие к судам растет. Но судейское лобби мстит вам."
+                    },
+                    {
+                        text: "Постепенная реформа, повышение зарплат судьям",
+                        approval: 5,
+                        budget: -40,
+                        result: "Медленные изменения. Коррупция снижается, но не исчезает полностью."
+                    },
+                    {
+                        text: "Оставить все как есть, сохранить лояльных судей",
+                        approval: -25,
+                        budget: 0,
+                        result: "Коррупция процветает. Правосудия нет. Народ теряет веру в закон."
+                    }
+                ]
+            },
+            {
+                title: "Финальное решение: Наследие",
+                description: "Ваш срок подходит к концу. Настало время определить главный вектор развития страны на следующие десятилетия.",
+                choices: [
+                    {
+                        text: "Инвестировать в человеческий капитал: образование, науку, здравоохранение",
+                        approval: 20,
+                        budget: -100,
+                        result: "Вы заложили основу для процветающего будущего. Следующее поколение получит лучшие возможности."
+                    },
+                    {
+                        text: "Построить мощную экономику через индустриализацию",
+                        approval: 10,
+                        budget: -80,
+                        result: "Экономический рост 5% в год. Страна становится промышленным гигантом."
+                    },
+                    {
+                        text: "Укрепить военную мощь для защиты суверенитета",
+                        approval: -5,
+                        budget: -120,
+                        result: "Сильная армия создана. Страну уважают и побаиваются, но социальные проблемы не решены."
+                    }
+                ]
+            }
+        ];
+
+        function startGame() {
+            gameState = {
+                approval: 75,
+                budget: 500,
+                year: 1,
+                eventCount: 0,
+                maxEvents: 20,
+                decisions: []
+            };
+            updateStats();
+            showNextEvent();
+        }
+
+        function updateStats() {
+            document.getElementById('approval').textContent = gameState.approval + '%';
+            document.getElementById('budget').textContent = '$' + gameState.budget + ' млрд';
+            document.getElementById('year').textContent = Math.ceil(gameState.eventCount / 5) + '-й';
+            document.getElementById('event-number').textContent = gameState.eventCount + '/' + gameState.maxEvents;
+
+            const approvalBar = document.getElementById('approval-bar');
+            approvalBar.style.width = Math.max(0, Math.min(100, gameState.approval)) + '%';
+
+            if (gameState.approval < 40) {
+                approvalBar.classList.add('approval-low');
+            } else {
+                approvalBar.classList.remove('approval-low');
+            }
+        }
+
+        function showNextEvent() {
+            if (gameState.eventCount >= gameState.maxEvents) {
+                endGame();
+                return;
+            }
+
+            if (gameState.approval <= 30) {
+                endGame("impeachment");
+                return;
+            }
+
+            if (gameState.budget <= -100) {
+                endGame("bankruptcy");
+                return;
+            }
+
+            const event = events[gameState.eventCount];
+
+            const content = `
+                <div class="event-card">
+                    <div class="event-title">${event.title}</div>
+                    <div class="event-description">${event.description}</div>
+                    <div class="choices">
+                        ${event.choices.map((choice, index) => `
+                            <button class="choice-btn" onclick="makeChoice(${index})">
+                                ${choice.text}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div class="result" id="result"></div>
+                </div>
+            `;
+
+            document.getElementById('game-content').innerHTML = content;
+        }
+
+        function makeChoice(choiceIndex) {
+            const event = events[gameState.eventCount];
+            const choice = event.choices[choiceIndex];
+
+            gameState.approval += choice.approval;
+            gameState.budget += choice.budget;
+            gameState.eventCount++;
+            gameState.decisions.push({
+                event: event.title,
+                choice: choice.text
+            });
+
+            const resultDiv = document.getElementById('result');
+            let changeText = '';
+
+            if (choice.approval !== 0) {
+                changeText += `<br>📊 Рейтинг: ${choice.approval > 0 ? '+' : ''}${choice.approval}%`;
+            }
+            if (choice.budget !== 0) {
+                changeText += `<br>💰 Бюджет: ${choice.budget > 0 ? '+' : ''}$${choice.budget} млрд`;
+            }
+
+            resultDiv.innerHTML = `
+                <strong>Результат:</strong><br>
+                ${choice.result}
+                ${changeText}
+                <br><button class="next-btn" onclick="continueGame()">Далее →</button>
+            `;
+            resultDiv.classList.add('show');
+
+            updateStats();
+
+            // Disable choice buttons
+            document.querySelectorAll('.choice-btn').forEach(btn => {
+                btn.disabled = true;
+                btn.style.opacity = '0.6';
+                btn.style.cursor = 'not-allowed';
+            });
+        }
+
+        function continueGame() {
+            if (gameState.approval <= 30) {
+                endGame("impeachment");
+                return;
+            }
+
+            if (gameState.budget <= -100) {
+                endGame("bankruptcy");
+                return;
+            }
+
+            showNextEvent();
+        }
+
+        function endGame(reason = "normal") {
+            let title, message, verdict;
+
+            if (reason === "impeachment") {
+                title = "Импичмент! 🚨";
+                message = `Ваш рейтинг упал до ${gameState.approval}%. Парламент проголосовал за ваше отстранение от должности.`;
+                verdict = "Вы потеряли доверие народа и были отстранены от власти.";
+            } else if (reason === "bankruptcy") {
+                title = "Банкротство страны! 💸";
+                message = `Государственный долг достиг $${Math.abs(gameState.budget)} млрд. Страна объявлена банкротом.`;
+                verdict = "Экономическая катастрофа привела к вашей отставке.";
+            } else {
+                // Normal ending - evaluate performance
+                const avgApproval = gameState.approval;
+                const finalBudget = gameState.budget;
+
+                if (avgApproval >= 70 && finalBudget >= 200) {
+                    title = "Легендарный президент! 🏆";
+                    message = "Вы завершили срок с триумфом!";
+                    verdict = `Рейтинг: ${avgApproval}% | Бюджет: $${finalBudget} млрд<br><br>Вы вошли в историю как один из величайших лидеров. Народ требует продления вашего срока! Экономика процветает, страна уважаема в мире.`;
+                } else if (avgApproval >= 50 && finalBudget >= 0) {
+                    title = "Успешное правление ✅";
+                    message = "Вы завершили свой срок с достойными результатами.";
+                    verdict = `Рейтинг: ${avgApproval}% | Бюджет: $${finalBudget} млрд<br><br>Несмотря на трудности, вы справились с задачей. Страна стабильна, народ в целом доволен. Ваша партия побеждает на выборах.`;
+                } else if (avgApproval >= 35) {
+                    title = "Спорное наследие ⚖️";
+                    message = "Ваш срок завершен, но результаты неоднозначны.";
+                    verdict = `Рейтинг: ${avgApproval}% | Бюджет: $${finalBudget} млрд<br><br>Вы избежали отставки, но страна разделена. Множество нерешенных проблем. История рассудит ваши решения по-разному.`;
+                } else {
+                    title = "Провальное правление ❌";
+                    message = "Вы завершили срок, но с большими потерями.";
+                    verdict = `Рейтинг: ${avgApproval}% | Бюджет: $${finalBudget} млрд<br><br>Ваше правление считается неудачным. Низкий рейтинг, экономические проблемы. Ваша партия проиграла выборы.`;
+                }
+            }
+
+            const content = `
+                <div class="game-over">
+                    <h2>${title}</h2>
+                    <p style="font-size: 1.2em; margin: 20px 0;">${message}</p>
+                    <p style="line-height: 1.6;">${verdict}</p>
+                    <div style="margin-top: 30px; padding: 20px; background: #f5f5f5; border-radius: 8px;">
+                        <strong>Статистика:</strong><br>
+                        Принято решений: ${gameState.eventCount}<br>
+                        Финальный рейтинг: ${gameState.approval}%<br>
+                        Финальный бюджет: $${gameState.budget} млрд<br>
+                        Годы у власти: ${Math.ceil(gameState.eventCount / 5)}
+                    </div>
+                    <button class="restart-btn" onclick="startGame()">Начать заново</button>
+                </div>
+            `;
+
+            document.getElementById('game-content').innerHTML = content;
+        }
+    </script>
+</body>
+</html>
